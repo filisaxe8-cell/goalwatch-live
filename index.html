@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GoalWatch Live</title>
+<style>
+:root{--bg:#f2f5f4;--card:#fff;--tx:#10201a;--mu:#62736b;--bd:#e0e8e4;--ac:#0fb36a;--wn:#ff7a2f;--h1:#0b5d3b;--h2:#12a463;--sh:0 6px 20px rgba(16,40,30,.08);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1310;--card:#131f1a;--tx:#eaf4ef;--mu:#8ea59a;--bd:#1f3029;--ac:#2fd88b;--wn:#ff8f4d;--h1:#06382a;--h2:#0c7a4b;--sh:0 6px 20px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Ethiopic",sans-serif}
+.hero{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 56px}
+.w{max-width:640px;margin:0 auto}
+h1{margin:0;font-size:26px}.hero p{margin:4px 0 0;opacity:.85;font-size:13px}
+main{max-width:640px;margin:-34px auto 0;padding:0 14px 40px}
+nav{display:flex;gap:4px;background:var(--card);padding:5px;border-radius:16px;box-shadow:var(--sh);margin-bottom:14px}
+nav button{flex:1;padding:10px 4px;border:0;background:transparent;color:var(--mu);border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff}
+.b{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--wn);color:#fff;font-size:11px;margin-left:4px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:var(--sh);border:1px solid var(--bd)}
+.card.top{border-color:var(--wn)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lg{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0 8px;text-align:center}
+.t{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.cr{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.sc{font-size:32px;font-weight:800;letter-spacing:2px}.vs{color:var(--mu);font-weight:700}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--wn);font-weight:700;font-size:13px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--wn);animation:pl 1.2s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(255,122,47,.6)}100%{box-shadow:0 0 0 9px rgba(255,122,47,0)}}
+.gauge{display:flex;align-items:center;gap:14px}
+.ring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring b{width:58px;height:58px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:17px}
+.gtx{flex:1;font-size:13px}.gtx div{display:flex;justify-content:space-between;padding:2px 0}
+.bar{display:flex;height:10px;border-radius:8px;overflow:hidden;gap:2px;margin:8px 0 4px}
+.pc{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.pc small{color:var(--mu);font-weight:500}
+.stats{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:8px}
+.btn{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg);font-weight:600;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
+select,.pbtn{font:inherit;font-weight:600;padding:8px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.pbtn{cursor:pointer;background:var(--ac);color:#fff;border:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools>*{flex:1;min-width:120px}
+.fav{background:var(--ac);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.empty{text-align:center;color:var(--mu);padding:26px 10px}
+.mode{font-size:12px;color:var(--mu);margin:0 4px 10px}
+#toast{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+#toast div{background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;max-width:600px;box-shadow:var(--sh)}
+</style>
+</head>
+<body>
+<header class="hero"><div class="w"><h1>⚽ GoalWatch Live</h1><p>Live goal chances, alerts and win predictions</p></div></header>
+<div id="toast"></div>
+<main>
+<nav><button data-t="live" class="on">Live</button><button data-t="up">Upcoming</button><button data-t="al">Alerts<span class="b" id="cnt" hidden></span></button></nav>
+<section id="live">
+ <div class="tools">
+  <select id="lgf"><option value="">All leagues</option></select>
+  <select id="thr"><option value=".4">Alert ≥ 40%</option><option value=".5" selected>Alert ≥ 50%</option><option value=".6">Alert ≥ 60%</option></select>
+  <button class="pbtn" id="notif">🔔 Enable phone alerts</button>
+ </div>
+ <label class="btn" style="margin:0 0 12px;background:var(--card);border:1px solid var(--bd)"><input type="checkbox" id="auto" checked> ⭐ Auto-alert for the match with the highest goal chance</label>
+ <div class="mode" id="mode">Loading…</div>
+ <div id="lvc"></div>
+</section>
+<section id="up" hidden></section>
+<section id="al" hidden></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc=x=>Math.round(x*100)+'%';
+let DATA=[],ALS=[],prev={},lastAl={},W=new Set();
+try{W=new Set(JSON.parse(localStorage.getItem('gw')||'[]'))}catch(e){}
+const saveW=()=>{try{localStorage.setItem('gw',JSON.stringify([...W]))}catch(e){}};
+function cr(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return `<span class="cr" style="background:hsl(${h},58%,42%)">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,3))}</span>`}
+function lv(p){return p>=.55?['High','var(--wn)']:p>=.4?['Medium','#d9a40f']:['Low','var(--mu)']}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.25)}catch(e){}}
+function alertMe(t,g){ALS.unshift({g,t});ALS=ALS.slice(0,50);
+ const d=document.createElement('div');d.textContent=t;$('toast').appendChild(d);setTimeout(()=>d.remove(),5000);beep();
+ if('Notification' in window&&Notification.permission==='granted'){try{new Notification('GoalWatch',{body:t})}catch(e){}}
+ renderAl()}
+function check(){
+ const thr=+$('thr').value,live=DATA.filter(m=>m.p10!=null),top=live.slice().sort((a,b)=>b.p10-a.p10)[0];
+ DATA.forEach(m=>{
+  const tot=m.gh+m.ga,p=prev[m.id];
+  if(p!==undefined&&tot>p&&W.has(m.id))alertMe(`⚽ GOAL! ${m.home} ${m.gh}-${m.ga} ${m.away} (${m.min}′)`,1);
+  prev[m.id]=tot;
+  const watched=W.has(m.id)||($('auto').checked&&top&&top.id===m.id);
+  if(watched&&m.p10!=null&&m.p10>=thr&&Date.now()-(lastAl[m.id]||0)>5*60000){
+   lastAl[m.id]=Date.now();
+   alertMe(`🔥 ${m.nh>=.5?m.home:m.away} likely to score · ${m.home} vs ${m.away} · ${pc(m.p10)} in 10 min (${m.min}′)`,0)}
+ })}
+function render(){
+ const sel=$('lgf'),cur=sel.value,ls=[...new Set(DATA.map(m=>m.league))].sort();
+ sel.innerHTML='<option value="">All leagues</option>'+ls.map(l=>`<option${l===cur?' selected':''}>${esc(l)}</option>`).join('');
+ const L=DATA.filter(m=>!cur||m.league===cur).sort((a,b)=>(b.p10||0)-(a.p10||0));
+ if(!L.length){$('lvc').innerHTML='<div class="card empty">No live matches right now.</div>';return}
+ const T=L.find(m=>m.p10!=null);
+ $('lvc').innerHTML=(T?`<div class="card top"><div class="lg">🔥 Hottest match right now</div><div style="font-size:17px;font-weight:800;margin-top:4px">${esc(T.home)} vs ${esc(T.away)}</div><div>${pc(T.p10)} chance of a goal in the next 10 minutes</div></div>`:'')+
+ L.map(m=>{const p=m.p10,l=p!=null?lv(p):['Paused','var(--mu)'];
+ return `<div class="card"><div class="row"><span class="lg">${esc(m.league)} · ${esc(m.country)}</span><span class="live"><i></i>${m.status==='HT'?'HT':m.min+'′'}</span></div>
+ <div class="teams"><div class="t">${cr(m.home)}${esc(m.home)}</div><span class="sc">${m.gh} - ${m.ga}</span><div class="t">${cr(m.away)}${esc(m.away)}</div></div>
+ ${p!=null?`<div class="gauge"><div class="ring" style="background:conic-gradient(${l[1]} ${Math.round(p*100)}%,var(--bd) 0)"><b>${pc(p)}</b></div>
+ <div class="gtx"><div><span>Goal in 5 min</span><b>${pc(m.p5)}</b></div><div><span>Goal in 10 min</span><b>${pc(p)}</b></div><div><span>Level</span><b style="color:${l[1]}">${l[0]}</b></div></div></div>
+ <div class="pc" style="margin-top:8px"><span>Next goal</span><small>${esc(m.home)} ${pc(m.nh)} · ${esc(m.away)} ${pc(1-m.nh)}</small></div>
+ <div class="bar"><i style="width:${m.nh*100}%;background:var(--ac)"></i><i style="width:${(1-m.nh)*100}%;background:var(--wn)"></i></div>`:'<div class="lg">Match paused</div>'}
+ ${m.stats?`<div class="stats"><span>On target ${m.stats.sot[0]}-${m.stats.sot[1]}</span><span>Shots ${m.stats.shots[0]}-${m.stats.shots[1]}</span><span>Corners ${m.stats.corners[0]}-${m.stats.corners[1]}</span></div>`:''}
+ <label class="btn"><input type="checkbox" data-w="${m.id}"${W.has(m.id)?' checked':''}> 🔔 Alert me about this match</label></div>`}).join('')}
+function renderAl(){
+ const c=$('cnt');c.hidden=!ALS.length;c.textContent=ALS.length;
+ $('al').innerHTML=ALS.length?ALS.map(a=>`<div class="card">${esc(a.t)}</div>`).join(''):'<div class="card empty">No alerts yet. Tick “Alert me” on a match.</div>'}
+async function load(){
+ try{const j=await (await fetch('/api/live')).json();if(j.error)throw new Error(j.error);
+  DATA=j.matches;$('mode').textContent=j.mock?'⚠️ DEMO MODE: no API key set on the server (simulated matches)':'● Live data · updated '+new Date(j.updated).toLocaleTimeString();
+  check();render()}
+ catch(e){$('mode').textContent='Connection problem: '+e.message}}
+async function loadUp(){
+ try{const L=await (await fetch('/api/upcoming')).json();
+  $('up').innerHTML=Array.isArray(L)&&L.length?L.map(f=>`<div class="card"><div class="row"><span class="lg">${esc(f.league)} · ${esc(f.country)}</span><span class="lg">${new Date(f.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
+  <div class="teams"><div class="t">${cr(f.home)}${esc(f.home)}</div><span class="vs">VS</span><div class="t">${cr(f.away)}${esc(f.away)}</div></div>
+  <div id="pr${f.id}"><button class="pbtn" style="width:100%" data-p="${f.id}">Show win prediction</button></div></div>`).join(''):'<div class="card empty">No upcoming matches today.</div>'}
+ catch(e){$('up').innerHTML='<div class="card empty">Could not load matches.</div>'}}
+document.addEventListener('click',async e=>{const id=e.target.dataset&&e.target.dataset.p;if(!id)return;
+ const box=$('pr'+id);box.textContent='…';
+ try{const p=await (await fetch('/api/predict?id='+id)).json();
+  box.innerHTML=p?`<div class="bar"><i style="width:${p.home}%;background:var(--ac)"></i><i style="width:${p.draw}%;background:#9aa8a1"></i><i style="width:${p.away}%;background:var(--wn)"></i></div><div class="pc"><span>${p.home}% <small>home</small></span><span><small>draw</small> ${p.draw}%</span><span>${p.away}% <small>away</small></span></div><div class="lg" style="margin-top:6px">${esc(p.advice)}</div>`:'No prediction available'}
+ catch(err){box.textContent='Prediction failed'}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.w){const id=+t.dataset.w;t.checked?W.add(id):W.delete(id);saveW()}if(t.id==='lgf')render()});
+$('notif').onclick=async()=>{if(!('Notification' in window))return alert('This browser does not support notifications');const r=await Notification.requestPermission();$('notif').textContent=r==='granted'?'🔔 Phone alerts on':'🔕 Alerts blocked'};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['live','up','al'].forEach(id=>$(id).hidden=id!==b.dataset.t);if(b.dataset.t==='up')loadUp()});
+load();setInterval(load,15000);renderAl();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "goalwatch-live",
+  "version": "1.0.0",
+  "description": "Live football goal-chance tracker (Node 18+, no dependencies)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
