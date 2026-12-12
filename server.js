@@ -106,3 +106,54 @@ http.createServer(async (req, res) => {
     send(res, 404, { error: 'not found' });
   } catch (e) { send(res, 500, { error: String(e.message || e) }); }
 }).listen(PORT, () => console.log('GoalWatch running on http://localhost:' + PORT + (KEY ? '' : '  (DEMO mode: set API_KEY for real data)')));
+
+// ---- Telegram alerts (optional): set TELEGRAM_TOKEN to enable ----
+const TG = process.env.TELEGRAM_TOKEN || '';
+const THR = +(process.env.ALERT_THRESHOLD || 0.45);
+const subs = new Set((process.env.TELEGRAM_CHAT_ID || '').split(',').map(s => s.trim()).filter(Boolean));
+const tgSeen = {}, tgLast = {};
+async function tg(method, body) {
+  const r = await fetch('https://api.telegram.org/bot' + TG + '/' + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+const say = (chat, text) => tg('sendMessage', { chat_id: chat, text }).catch(() => {});
+const pct = x => Math.round(x * 100) + '%';
+function line(m) {
+  const who = m.nh >= .5 ? m.home : m.away, p = m.nh >= .5 ? m.nh : 1 - m.nh;
+  return `🔥 ${who} likely to score next (${pct(p)})\n${m.home} ${m.gh}-${m.ga} ${m.away} · ${m.min}′ · ${m.league}\nGoal chance: ${pct(m.p5)} in 5 min · ${pct(m.p10)} in 10 min`;
+}
+async function alertCycle() {
+  if (!TG || !subs.size) return;                       // no subscribers = no API calls used
+  try {
+    const { matches } = await getLive();
+    for (const m of matches) {
+      const tot = m.gh + m.ga, prev = tgSeen[m.id];
+      tgSeen[m.id] = tot;
+      if (prev !== undefined && tot > prev) for (const c of subs) say(c, `⚽ GOAL! ${m.home} ${m.gh}-${m.ga} ${m.away} (${m.min}′)`);
+    }
+    const hot = matches.filter(m => m.p10 != null && m.p10 >= THR && Date.now() - (tgLast[m.id] || 0) > 10 * 60000)
+      .sort((a, b) => b.p10 - a.p10).slice(0, 3);
+    for (const m of hot) { tgLast[m.id] = Date.now(); for (const c of subs) say(c, line(m)); }
+  } catch (e) { console.log('alert error', e.message); }
+}
+let tgOffset = 0;
+async function tgLoop() {
+  for (;;) {
+    try {
+      const j = await tg('getUpdates', { offset: tgOffset, timeout: 25 });
+      for (const u of j.result || []) {
+        tgOffset = u.update_id + 1;
+        const m = u.message; if (!m || !m.text) continue;
+        const id = String(m.chat.id), t = m.text.trim().toLowerCase();
+        if (t.startsWith('/start')) { subs.add(id); say(id, `✅ Connected. You will get goal alerts here.\nYour chat id: ${id}\nTo keep it after restarts, add TELEGRAM_CHAT_ID=${id} in Render → Environment.\nCommands: /top = hottest matches now, /stop = stop alerts`); }
+        else if (t.startsWith('/stop')) { subs.delete(id); say(id, '🔕 Alerts stopped. Send /start to turn them on again.'); }
+        else if (t.startsWith('/top')) {
+          const { matches } = await getLive();
+          const top = matches.filter(x => x.p10 != null).sort((a, b) => b.p10 - a.p10).slice(0, 5);
+          say(id, top.length ? top.map(line).join('\n\n') : 'No live matches right now.');
+        }
+      }
+    } catch (e) { await new Promise(r => setTimeout(r, 5000)); }
+  }
+}
+if (TG) { console.log('Telegram alerts ON (threshold ' + pct(THR) + ')'); tgLoop(); setInterval(alertCycle, POLL); setTimeout(alertCycle, 5000); }
